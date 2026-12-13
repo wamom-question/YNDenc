@@ -40,7 +40,7 @@ function loadSettings() {
     const s = JSON.parse(localStorage.getItem("yndenc-settings") || "{}");
     if (s.level) level = s.level;
     if (s.themeId) themeId = s.themeId;
-    workbench = !!s.workbench;
+    workbench = false;
     $("output-dir").value = s.outputDir || "";
     $("sound").checked = s.sound !== false;
     $("after-enabled").checked = !!s.afterEnabled;
@@ -78,7 +78,6 @@ function selectedTargets() {
 function render() {
   document.body.classList.toggle("workbench", workbench);
   document.body.classList.toggle("settings-open", settingsOpen);
-  $("mode-toggle").textContent = workbench ? "ウィザード" : "ワークベンチ";
   $("settings-toggle").textContent = settingsOpen ? "閉じる" : "設定";
   for (let i = 1; i <= 7; i++) $(`screen-${i}`).hidden = true;
   $("screen-questions").hidden = true;
@@ -160,12 +159,6 @@ $("wizard-back").addEventListener("click", () => {
   }
   if (screen === 4 && questions.length) { showQuestion(questions.length - 1); return; }
   if (screen > 1) gotoScreen(screen - 1);
-});
-$("mode-toggle").addEventListener("click", () => {
-  workbench = !workbench;
-  if (workbench) restoreQuestions();
-  saveSettings();
-  render();
 });
 $("settings-toggle").addEventListener("click", () => {
   settingsOpen = !settingsOpen;
