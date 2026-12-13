@@ -832,8 +832,13 @@ pub fn resolve(
         } else {
             // ffmpeg builds without libzimg have no zscale filter; fall
             // back to tonemap alone so HDR input still encodes.
-            filters
-                .push("format=gbrpf32le,tonemap=tonemap=hable:desat=0,format=yuv420p".to_owned());
+            // Without zscale the tonemap sees gamma-encoded input and
+            // comes out far too dark; gamma compensation brings it
+            // back to roughly the zscale chain's brightness.
+            filters.push(
+                "format=gbrpf32le,tonemap=tonemap=hable:desat=0,format=yuv420p,eq=gamma=1.4"
+                    .to_owned(),
+            );
         }
     } else {
         filters.push("format=yuv420p".to_owned());
@@ -1905,7 +1910,12 @@ mod tests {
         p.color_transfer = Some("smpte2084".into());
         let plan = resolve(&p, &EncodeSettings::default(), false);
         assert!(plan.video_filter.contains("tonemap=hable"));
-        assert!(plan.video_filter.ends_with("format=yuv420p"));
+        // zscale chain ends in format=yuv420p; the no-zscale fallback
+        // appends gamma compensation after it.
+        assert!(
+            plan.video_filter.ends_with("format=yuv420p")
+                || plan.video_filter.ends_with("eq=gamma=1.4")
+        );
     }
 
     #[test]
